@@ -29,17 +29,25 @@ class Product extends BaseProduct
 
         foreach ($requiredAttributes as $requiredAttribute) {
             if (!array_key_exists($requiredAttribute, $result['values']) ||
-                count($result['values'][$requiredAttribute]) === 0 ||
                 !$this->isScopableOrLocalizable($requiredAttribute, $mappedResult)
             ) {
                 continue;
             }
 
-            if (!array_key_exists($requiredAttribute . '-' . $defaultLanguage . '-' . $adminChannel, $mappedResult) && $defaultLanguage) {
-                $mappedResult[$requiredAttribute . '-' . $defaultLanguage . '-' . $adminChannel] = $this->getFirstValue($result['values'][$requiredAttribute]);
+            $adminChannelValues = array_filter(
+                $result['values'][$requiredAttribute],
+                fn (array $value): bool => ($value['scope'] ?? null) === null || $value['scope'] === $adminChannel
+            );
+
+            if (count($adminChannelValues) === 0) {
+                continue;
             }
 
-            $mappedResult[$requiredAttribute] = $this->getFirstValue($result['values'][$requiredAttribute]);
+            if (!array_key_exists($requiredAttribute . '-' . $defaultLanguage . '-' . $adminChannel, $mappedResult) && $defaultLanguage) {
+                $mappedResult[$requiredAttribute . '-' . $defaultLanguage . '-' . $adminChannel] = $this->getFirstValue($adminChannelValues);
+            }
+
+            $mappedResult[$requiredAttribute] = $this->getFirstValue($adminChannelValues);
         }
 
         return $mappedResult;
